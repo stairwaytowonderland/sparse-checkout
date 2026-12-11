@@ -1,0 +1,16 @@
+{
+	"compilerOptions": {
+		"noEmit": true,
+		"allowJs": true
+	},
+	"include": [
+		"eslint.config.js",
+		"fix-regex.cjs",
+		"jest.config.js",
+		"rollup.config.ts",
+		".prettierrc.mjs",
+		"script/pkg-utils.mjs"
+	],
+	"exclude": ["dist", "node_modules"],
+	"extends": "./tsconfig.json"
+}

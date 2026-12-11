@@ -1,0 +1,21 @@
+{
+	"$schema": "https://typedoc.org/schema.json",
+	"logLevel": "Info",
+	"readme": "none",
+	"out": "./docs",
+	"validation": { "notDocumented": true },
+	"excludeNotDocumented": false,
+	"disableSources": false,
+	"gitRevision": "main",
+	"enumMembersFormat": "table",
+	"parametersFormat": "table",
+	"typeDeclarationFormat": "table",
+	"indexFormat": "table",
+	"categorizeByGroup": true,
+	"useCodeBlocks": true,
+	"expandObjects": true,
+	"entryPoints": ["src"],
+	"sort": ["kind", "instance-first", "required-first", "external-last", "alphabetical"],
+	"sortEntryPoints": true,
+	"exclude": ["**/__tests__/**", "**/__fixtures__/**", "**/__utils__/**", "**/docs/**", "**/*.test.ts"]
+}

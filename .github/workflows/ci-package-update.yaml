@@ -1,0 +1,42 @@
+name: 🔂 CI Package Updates
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+
+permissions:
+  contents: read
+
+jobs:
+  package-update:
+    name: Update packages
+    # concurrency:
+    #   group: ${{ github.repository_id }}-${{ github.ref }}
+    #   cancel-in-progress: false
+    permissions:
+      actions: write
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: stairwaytowonderland/.github/.github/workflows/ci-package-update.yaml@v1
+    with:
+      ignore-events: ''
+    secrets: inherit
+
+  # debug:
+  #   name: Debug
+  #   needs: [package-update]
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - name: Checkout repository
+  #       uses: actions/checkout@v7
+  #     - name: Show outputs
+  #       env:
+  #         OUTPUTS_JSON: ${{ toJson(needs.package-update.outputs) }}
+  #       run: |
+  #         echo "Outputs JSON:"
+  #         echo "$OUTPUTS_JSON"

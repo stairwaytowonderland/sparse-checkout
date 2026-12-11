@@ -1,0 +1,169 @@
+# Use PAT instead of GITHUB_TOKEN to cause semantic-release to trigger tag pipeline when tag is created.
+# 'Fine-grained token' repo permissions: Contents
+
+# 1. Identity
+name: 🔄 CI
+# run-name: CI on ${{ github.ref_name }} triggered by @${{ github.actor }}
+
+# 2. Trigger Events
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'CHANGELOG.md'
+      - 'package.json'
+      - 'package-lock.json'
+
+    tags:
+      - 'v*'
+
+  # checkov:skip=CKV_GHA_7: Inputs are required for manual targeting
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to publish (e.g. v1.2.3)'
+        type: string
+        default: ''
+      notes-b64:
+        description: 'Base64-encoded release notes (Markdown)'
+        type: string
+        default: ''
+
+# 3. Global Security & Concurrency
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.repository_id }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# 4. Global Variables & Configuration
+env:
+  # Only run tests and release if the specified 'paths'
+  # in the changed-files job are modified
+  TEST_AND_RELEASE_ONLY_IF_CHANGED: true
+
+defaults:
+  run:
+    shell: bash
+
+# 5. Job Execution
+jobs:
+  info:
+    name: 🔎 Gather Info
+    # concurrency:
+    #   group: ${{ github.repository_id }}-${{ github.ref }}
+    #   cancel-in-progress: false
+    permissions:
+      contents: read
+    uses: stairwaytowonderland/.github/.github/workflows/ci-meta.yaml@v1
+    with:
+      publish: ${{ (github.event_name == 'workflow_dispatch' && (inputs.tag != '' && inputs.notes-b64 != '')) || startsWith(github.ref, 'refs/tags/') }}
+
+  config:
+    name: ⚙️ Configuration
+    needs: [info]
+    if: needs.info.outputs.is-release-workflow == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      check-changed: ${{ steps.set-outputs.outputs.check-changed }}
+    steps:
+      - name: Set Outputs from Environment
+        id: set-outputs
+        env:
+          TEST_AND_RELEASE_ONLY_IF_CHANGED: ${{ env.TEST_AND_RELEASE_ONLY_IF_CHANGED }}
+        run: |
+          echo "check-changed=${TEST_AND_RELEASE_ONLY_IF_CHANGED}" >> "$GITHUB_OUTPUT"
+
+  changed:
+    name: 📁 Check Changed Files
+    needs: [info, config]
+    if: needs.info.outputs.is-release-workflow == 'true'
+    uses: stairwaytowonderland/.github/.github/workflows/check-changed.yaml@v1
+    with:
+      paths: |
+        ${{ needs.config.outputs.check-changed == 'true' && '
+        .github/**
+        action.y*ml
+        **/src/**
+        !**/src/**/typedoc*.json
+        !**/src/**/badges/*
+        !**/src/**/docs/**/*' || '' }}
+
+  release-continue:
+    name: ⏭️ Determine Continuation
+    needs: [info, config, changed]
+    if: |
+      (needs.config.outputs.check-changed != 'true' ||
+        needs.changed.outputs.result == 'true') &&
+      needs.info.outputs.is-release-workflow == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      result: ${{ steps.set-result.outputs.result }}
+    steps:
+      - id: set-result
+        run: echo "result=true" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: 🔔 Run Action Tests
+    needs: [release-continue]
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/test.yaml
+    secrets: inherit
+
+  check-dist:
+    name: 🏗️ Check Transpiled JavaScript
+    needs: [release-continue]
+    uses: ./.github/workflows/check-dist.yaml
+
+  pre-commit:
+    name: 🎨 Pre-commit Check
+    needs: [release-continue]
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/pre-commit.yaml
+    secrets: inherit
+
+  release:
+    name: 🚀 Release a New Version
+    needs: [test, check-dist]
+    if: ${{ ! github.event.repository.is_template }}
+    permissions:
+      actions: write
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: stairwaytowonderland/.github/.github/workflows/release.yaml@v1
+    # with:
+    #   dispatch-workflow: ${{ needs.info.outputs.has-release-tags != 'true' && 'ci.yaml' || '' }}
+    secrets: inherit
+
+  publish:
+    name: 📦 Publish Release
+    needs: [info]
+    if: ${{ needs.info.outputs.is-publish-workflow == 'true' && ! github.event.repository.is_template }}
+    permissions:
+      contents: write
+    uses: stairwaytowonderland/.github/.github/workflows/publish.yaml@v1
+    with:
+      tag: ${{ inputs.tag }}
+      # tag: ${{ needs.release.outputs.new-release-git-tag }}
+      notes-b64: ${{ inputs.notes-b64 }}
+      # notes-b64: ${{ needs.release.outputs.new-release-notes-base64 }}
+      normalize-majorver: true
+    secrets: inherit
+
+  # release-and-publish:
+  #   name: Release and Publish
+  #   uses: stairwaytowonderland/.github/.github/workflows/ci.yaml@v1
+  #   with:
+  #     first-release-dispatch-workflow: ci.yaml
+  #     normalize-majorver: true
+  #     # The following inputs are required in the workflow specified by first-release-dispatch-workflow (e.g. the ci.yaml in this case):
+  #     tag: ${{ inputs.tag }}
+  #     notes-b64: ${{ inputs.notes-b64 }}
+  #   secrets: inherit

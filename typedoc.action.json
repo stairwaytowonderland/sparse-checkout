@@ -1,0 +1,28 @@
+{
+	"extends": "./typedoc.json",
+	"readme": "src/README.md",
+	"mergeReadme": true,
+	"plugin": ["typedoc-plugin-coverage", "typedoc-plugin-markdown"],
+	"requiredToBeDocumented": [
+		"Enum",
+		"EnumMember",
+		"Variable",
+		"Function",
+		"Class",
+		"Interface",
+		"Constructor",
+		"Method",
+		"Accessor",
+		"TypeAlias"
+	],
+	"entryPoints": ["src/index.ts", "src/main.ts", "src/!(index|main).ts", "src/toolkit/!(index).ts"],
+	"entryPointStrategy": "resolve",
+	"sort": ["source-order"],
+	"sortEntryPoints": false,
+	"categoryOrder": ["*", "Other"],
+	"coverageLabel": "⌨️ Documented",
+	"coverageColor": "#5330c8",
+	"coverageOutputPath": "./badges/documentation.svg",
+	"coverageOutputType": "svg",
+	"coverageSvgWidth": 136
+}

@@ -1,0 +1,26 @@
+name: JavaScript CodeQL Configuration
+
+paths:
+  - 'src'
+
+paths-ignore:
+  # Dependencies, build output, and local assets
+  - 'node_modules/**'
+  - 'dist/**'
+  - 'badges/**'
+
+  # Testing blocks
+  - '**/__tests__/**'
+  - '**/__fixtures__/**'
+  - '**/__utils__/**'
+
+  # Documentation exclusions
+  # - '**/docs/**'
+  - '**/*.md'
+  - '**/*.rst'
+
+  # CI/CD Workflow infrastructure
+  - '**/*.y*ml'
+
+  # Configuration files
+  - '**/*.json'

@@ -1,0 +1,19 @@
+name: 💬 Conventional Commit Check
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  conventional-commit:
+    name: Run Conventional Commit Check
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    uses: stairwaytowonderland/.github/.github/workflows/conventional-commit.yaml@v1
+    secrets: inherit

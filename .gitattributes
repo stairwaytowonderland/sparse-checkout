@@ -1,0 +1,6 @@
+* text=auto eol=lf
+
+dist/** -diff linguist-generated=true
+
+**/docs/** linguist-generated
+**/docs-site/** linguist-generated

@@ -1,0 +1,26 @@
+name: 🎨 Pre-commit Check
+
+on:
+  pull_request:
+    branches:
+      - main
+
+  workflow_call:
+    inputs:
+      config:
+        description: 'Path to the pre-commit config file.'
+        type: string
+        default: '.pre-commit-config.yaml'
+
+permissions:
+  contents: read
+
+jobs:
+  pre-commit:
+    name: Run Pre-commit Hooks
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: stairwaytowonderland/.github/.github/workflows/pre-commit.yaml@v1
+    with:
+      config: ${{ inputs.config }}
